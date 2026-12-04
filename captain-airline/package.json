@@ -1,0 +1,17 @@
+{
+  "name": "captain-airline",
+  "version": "1.0.0",
+  "description": "CAPTAIN AIRLINE — เกมขึ้นเครื่องบินสำหรับไลฟ์ TikTok",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "demo": "node server.mjs"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "tiktok-live-connector": "^2.5.0",
+    "ws": "^8.23.1"
+  },
+  "type": "module"
+}

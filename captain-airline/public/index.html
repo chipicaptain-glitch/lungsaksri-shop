@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAPTAIN AIRLINE — Live Boarding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0b1f3a; --navy2:#13325c; --navy3:#1d4a82;
+  --gold:#f2c14e; --gold2:#ffdf8a; --cream:#fff8e7; --red:#e5484d;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Kanit',system-ui,sans-serif}
+body.transparent{background:transparent}
+#stage{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;overflow:hidden;color:#fff}
+
+/* ---------- ท้องฟ้า ---------- */
+#sky{position:absolute;inset:0 0 auto 0;height:1060px;transition:background 2s}
+.sky-dawn {background:linear-gradient(#2b3f7a 0%,#c76b8f 55%,#ffc58a 100%)}
+.sky-day  {background:linear-gradient(#3a8ee6 0%,#7cc3f5 60%,#d8f0ff 100%)}
+.sky-dusk {background:linear-gradient(#1b2350 0%,#7b3d7a 50%,#ff9a5a 100%)}
+.sky-night{background:linear-gradient(#030712 0%,#0b1f3a 60%,#1d3a66 100%)}
+#stars{position:absolute;inset:0;opacity:0;transition:opacity 2s;background-image:
+  radial-gradient(2px 2px at 10% 20%,#fff 50%,transparent),radial-gradient(2px 2px at 30% 8%,#fff 50%,transparent),
+  radial-gradient(2px 2px at 55% 25%,#fff 50%,transparent),radial-gradient(2px 2px at 80% 12%,#fff 50%,transparent),
+  radial-gradient(2px 2px at 90% 35%,#fff 50%,transparent),radial-gradient(2px 2px at 20% 40%,#fff 50%,transparent),
+  radial-gradient(2px 2px at 68% 45%,#fff 50%,transparent),radial-gradient(2px 2px at 42% 15%,#fff 50%,transparent)}
+.sky-night #stars{opacity:.8}
+.cloud{position:absolute;background:rgba(255,255,255,.75);border-radius:100px;filter:blur(1px);animation:drift linear infinite}
+.cloud::before,.cloud::after{content:'';position:absolute;background:inherit;border-radius:50%}
+.cloud::before{width:55%;height:180%;left:15%;top:-90%}
+.cloud::after{width:40%;height:140%;left:50%;top:-60%}
+.sky-night .cloud{background:rgba(255,255,255,.12)}
+@keyframes drift{from{transform:translateX(-300px)}to{transform:translateX(1400px)}}
+#city{position:absolute;left:0;right:0;bottom:150px;height:160px;opacity:.35}
+#runway{position:absolute;left:0;right:0;bottom:0;height:150px;background:linear-gradient(#3b4250,#262b35)}
+#runway::before{content:'';position:absolute;left:0;right:0;top:66px;height:10px;
+  background:repeating-linear-gradient(90deg,#f6f2e3 0 80px,transparent 80px 150px)}
+#runway::after{content:'';position:absolute;left:0;right:0;top:0;height:8px;background:var(--gold)}
+.rlight{position:absolute;top:22px;width:10px;height:10px;border-radius:50%;background:#ffd36b;box-shadow:0 0 12px #ffd36b;animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.25}}
+
+/* ---------- ป้ายเที่ยวบิน ---------- */
+#board{position:absolute;left:28px;right:28px;top:28px;height:290px;border-radius:28px;
+  background:linear-gradient(160deg,var(--navy) 0%,#081528 100%);border:4px solid var(--gold);
+  box-shadow:0 18px 40px rgba(0,0,0,.45);padding:22px 34px;z-index:5}
+#brand{display:flex;align-items:center;gap:14px;font-weight:800;letter-spacing:4px;color:var(--gold);font-size:30px}
+#brand svg{width:58px;height:40px}
+#brand small{margin-left:auto;font-size:22px;letter-spacing:1px;color:#9fb3d1;font-weight:400}
+#dest-row{display:flex;align-items:flex-end;gap:20px;margin-top:6px}
+#dest{font-size:84px;font-weight:800;line-height:1;letter-spacing:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:560px}
+#dest-code{font-size:34px;color:var(--gold2);font-weight:600;margin-bottom:8px}
+.cell{margin-left:auto;text-align:center}
+.cell + .cell{margin-left:28px}
+.cell b{display:block;font-size:20px;color:#9fb3d1;font-weight:400;letter-spacing:2px}
+.cell span{font-size:46px;font-weight:800;color:var(--gold)}
+#status-row{display:flex;align-items:center;gap:18px;margin-top:16px;font-size:26px}
+#status{padding:4px 18px;border-radius:30px;background:#16a34a;font-weight:600;letter-spacing:2px}
+#status.closed{background:var(--red)}
+#status.departed{background:#6b7280}
+#bar{flex:1;height:22px;border-radius:20px;background:#22385c;overflow:hidden;position:relative}
+#bar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:20px;transition:width .6s}
+#count{font-weight:800;font-size:34px;min-width:120px;text-align:right}
+
+/* ---------- เครื่องบิน ---------- */
+#planeWrap{position:absolute;left:40px;top:640px;width:1000px;height:300px;z-index:3}
+#plane{position:absolute;inset:0}
+#plane svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#windows{position:absolute;left:250px;width:560px;top:96px;height:110px;display:grid;gap:8px 6px;align-content:center;justify-items:center}
+.win{width:46px;height:46px;border-radius:50%;background:#bcd3ea;border:4px solid #8da4bd;overflow:hidden;position:relative;box-shadow:inset 0 3px 6px rgba(0,0,0,.35)}
+.win.filled{border-color:var(--gold)}
+.win.vip{border-color:#ff9f1c;box-shadow:0 0 14px #ffcf5a}
+.win img,.win .ini{width:100%;height:100%;object-fit:cover;display:block}
+#extra{position:absolute;right:150px;top:60px;background:var(--gold);color:var(--navy);font-weight:800;border-radius:20px;padding:2px 12px;font-size:24px;display:none}
+.puff{position:absolute;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.7);pointer-events:none;z-index:2;animation:puff 1.6s ease-out forwards}
+@keyframes puff{to{transform:scale(3);opacity:0}}
+
+/* ---------- บัตรขึ้นเครื่อง ---------- */
+#pass{position:absolute;left:90px;top:345px;width:900px;height:270px;border-radius:26px;background:var(--cream);color:var(--navy);
+  display:flex;box-shadow:0 20px 50px rgba(0,0,0,.45);z-index:8;transform:translateY(-40px) scale(.85);opacity:0;transition:all .35s cubic-bezier(.2,1.4,.4,1)}
+#pass.show{transform:none;opacity:1}
+#pass .main{flex:1;padding:22px 30px;display:flex;gap:26px;align-items:center;border-right:4px dashed #cbbf9f;position:relative}
+#pass .stub{width:230px;padding:22px;text-align:center}
+#pass .hdr{position:absolute;left:30px;top:14px;font-size:20px;letter-spacing:4px;font-weight:800;color:var(--navy3)}
+#pass .av{width:150px;height:150px;border-radius:50%;border:6px solid var(--gold);overflow:hidden;flex:none;margin-top:18px;background:#ddd}
+#pass .av img,#pass .av .ini{width:100%;height:100%;object-fit:cover}
+#pass .who{margin-top:18px;min-width:0}
+#pass .name{font-size:50px;font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:430px}
+#pass .handle{font-size:24px;color:#5b6b82}
+#pass .route{font-size:28px;margin-top:8px;font-weight:600}
+#pass .route b{color:var(--navy3)}
+#pass .stub b{display:block;font-size:18px;color:#7a8699;letter-spacing:2px;font-weight:400}
+#pass .stub span{display:block;font-size:52px;font-weight:800;line-height:1.1}
+#pass .cls{display:inline-block;margin-top:8px;padding:3px 14px;border-radius:14px;background:var(--navy);color:var(--gold);font-weight:800;font-size:22px}
+#pass.vip{background:linear-gradient(135deg,#fff3c4,#ffd76a)}
+#pass.vip .cls{background:#b8860b;color:#fff}
+#stamp{position:absolute;right:250px;bottom:18px;font-size:34px;font-weight:800;color:#c0262d;border:5px solid #c0262d;border-radius:12px;padding:0 14px;
+  transform:rotate(-14deg) scale(2.4);opacity:0;transition:all .25s ease-in}
+#stamp.on{transform:rotate(-14deg) scale(1);opacity:.9}
+
+/* ---------- อาคารผู้โดยสาร ---------- */
+#terminal{position:absolute;left:0;right:0;top:1060px;bottom:0;background:
+  linear-gradient(rgba(11,31,58,.0),rgba(11,31,58,.0)),
+  repeating-linear-gradient(90deg,#14294a 0 134px,#18305a 134px 270px);}
+#terminal::before{content:'';position:absolute;left:0;right:0;top:0;height:14px;background:var(--gold)}
+#gate{position:absolute;right:40px;top:40px;background:var(--navy);border:3px solid var(--gold);border-radius:16px;padding:6px 22px;font-size:30px;font-weight:800;color:var(--gold)}
+#captain{position:absolute;left:640px;top:1020px;width:260px;height:240px;z-index:4}
+#counter{position:absolute;left:560px;top:1210px;width:440px;height:170px;border-radius:24px 24px 10px 10px;z-index:5;
+  background:linear-gradient(var(--navy3),var(--navy));border:4px solid var(--gold);box-shadow:0 16px 30px rgba(0,0,0,.4);
+  display:flex;flex-direction:column;align-items:center;justify-content:center}
+#counter .t{font-size:40px;font-weight:800;letter-spacing:6px;color:var(--gold)}
+#counter .s{font-size:24px;color:#bcd0ee}
+#desk-slot{position:absolute;left:470px;top:1250px;width:80px;height:80px;z-index:6}
+.tok{position:absolute;width:96px;text-align:center;z-index:6;transition:left .5s,top .5s,transform .3s}
+.tok .face{width:86px;height:86px;margin:0 auto;border-radius:50%;overflow:hidden;border:4px solid #fff;background:#ccc;box-shadow:0 6px 12px rgba(0,0,0,.35)}
+.tok.vip .face{border-color:var(--gold);box-shadow:0 0 18px var(--gold)}
+.tok .face img,.tok .face .ini{width:100%;height:100%;object-fit:cover;display:block}
+.tok .nm{margin-top:4px;font-size:20px;font-weight:600;background:rgba(0,0,0,.55);border-radius:10px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tok.vip .nm{background:#b8860b}
+.tok.walk .face{animation:bob .35s infinite alternate}
+@keyframes bob{to{transform:translateY(-8px)}}
+#more{position:absolute;left:30px;top:1185px;font-size:28px;font-weight:800;color:var(--gold);display:none;z-index:6}
+.ini{display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:40px}
+.flyer{position:absolute;width:86px;height:86px;border-radius:50%;overflow:hidden;border:4px solid var(--gold);z-index:9;pointer-events:none}
+.flyer img,.flyer .ini{width:100%;height:100%;object-fit:cover}
+
+#signs{position:absolute;left:30px;right:30px;top:1500px;display:flex;gap:20px;z-index:4}
+.sign{flex:1;background:rgba(8,21,40,.85);border:3px solid var(--gold);border-radius:20px;padding:14px 18px;font-size:30px;font-weight:600;text-align:center;line-height:1.25}
+.sign small{display:block;font-size:22px;color:#bcd0ee;font-weight:400}
+
+/* ---------- ป๊อปอัป ---------- */
+#toasts{position:absolute;left:0;right:0;top:965px;display:flex;flex-direction:column;align-items:center;gap:10px;z-index:10;pointer-events:none}
+.toast{display:flex;align-items:center;gap:12px;background:rgba(8,21,40,.92);border:3px solid var(--gold);border-radius:40px;padding:8px 22px 8px 8px;font-size:28px;font-weight:600;animation:tin .4s ease-out,tout .5s ease-in 2.8s forwards}
+.toast .face{width:54px;height:54px;border-radius:50%;overflow:hidden;flex:none}
+.toast .face img,.toast .face .ini{width:100%;height:100%;object-fit:cover;font-size:26px}
+@keyframes tin{from{transform:translateY(-20px);opacity:0}}
+@keyframes tout{to{transform:translateY(-20px);opacity:0}}
+.heart{position:absolute;font-size:48px;z-index:9;pointer-events:none;animation:rise 2.2s ease-out forwards}
+@keyframes rise{to{transform:translateY(-420px) scale(1.3);opacity:0}}
+
+#banner{position:absolute;left:0;right:0;top:470px;text-align:center;z-index:11;pointer-events:none;opacity:0;transform:scale(.6);transition:all .4s cubic-bezier(.2,1.5,.4,1)}
+#banner.show{opacity:1;transform:none}
+#banner .big{display:inline-block;font-size:92px;font-weight:800;color:#fff;-webkit-text-stroke:4px var(--navy);text-shadow:0 8px 0 var(--navy),0 0 30px var(--gold);letter-spacing:2px}
+#banner .sub{font-size:40px;font-weight:600;margin-top:6px;text-shadow:0 3px 8px #000}
+
+#manifest{position:absolute;left:60px;right:60px;top:360px;bottom:560px;border-radius:30px;background:rgba(8,21,40,.94);border:4px solid var(--gold);z-index:12;
+  padding:30px;display:none;flex-direction:column;align-items:center}
+#manifest.show{display:flex;animation:tin .5s ease-out}
+#manifest h2{font-size:46px;color:var(--gold)}
+#manifest p{font-size:26px;color:#bcd0ee;margin-bottom:18px}
+#mgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 10px;overflow:hidden}
+#mgrid .m{width:150px;text-align:center;font-size:20px}
+#mgrid .m .face{width:84px;height:84px;margin:0 auto 4px;border-radius:50%;overflow:hidden;border:3px solid #fff}
+#mgrid .m.vip .face{border-color:var(--gold)}
+#mgrid .m .face img,#mgrid .m .face .ini{width:100%;height:100%;object-fit:cover;font-size:34px}
+#mgrid .m div:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+#conn{position:absolute;right:16px;bottom:16px;z-index:20;font-size:20px;padding:4px 12px;border-radius:12px;background:rgba(0,0,0,.6);display:none}
+#help{position:fixed;right:10px;top:10px;z-index:50;background:rgba(10,20,40,.95);color:#fff;border:2px solid var(--gold);border-radius:12px;padding:12px;font:14px system-ui;display:none;width:250px}
+#help button{display:block;width:100%;margin:5px 0;padding:7px;border:0;border-radius:8px;background:var(--gold);font-weight:700;cursor:pointer}
+#help.show{display:block}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="sky" class="sky-day">
+    <div id="stars"></div>
+    <div class="cloud" style="top:380px;width:220px;height:50px;animation-duration:70s;animation-delay:-20s"></div>
+    <div class="cloud" style="top:520px;width:160px;height:38px;animation-duration:55s;animation-delay:-40s"></div>
+    <div class="cloud" style="top:430px;width:280px;height:60px;animation-duration:90s;animation-delay:-70s"></div>
+    <svg id="city" viewBox="0 0 1080 160" preserveAspectRatio="none"><path fill="#0b1f3a" d="M0 160V90h40V60h30v30h30V40h50v120h20V80h40v-30h20v30h30v80h20V20h60v140h20V70h40v90h30V50h30V30h20v20h30v110h20V90h50V60h40v100h30V30h50v130h20V80h40v80h30V50h40v110h30V70h40v90h40V40h40v120z"/></svg>
+    <div id="runway"></div>
+  </div>
+
+  <div id="board">
+    <div id="brand">
+      <svg viewBox="0 0 58 40"><path fill="#f2c14e" d="M29 6c-9 0-17 4-21 10l4 5h34l4-5C46 10 38 6 29 6z"/><rect x="11" y="22" width="36" height="6" rx="3" fill="#f2c14e"/><circle cx="29" cy="15" r="4" fill="#0b1f3a"/><path fill="#f2c14e" d="M0 30c8-1 14 0 18 3H0zM58 30c-8-1-14 0-18 3h18z"/></svg>
+      CAPTAIN AIRLINE
+      <small id="todayStat">เที่ยวบินที่ 1 · ผู้โดยสาร 0</small>
+    </div>
+    <div id="dest-row">
+      <div><div style="font-size:20px;color:#9fb3d1;letter-spacing:3px">DEPARTURES · ปลายทาง</div><div id="dest">เชียงใหม่</div></div>
+      <div id="dest-code">CNX</div>
+      <div class="cell"><b>FLIGHT</b><span id="flightNo">CA 101</span></div>
+      <div class="cell"><b>GATE</b><span id="gateNo">C1</span></div>
+    </div>
+    <div id="status-row">
+      <div id="status">● BOARDING</div>
+      <div id="bar"><i></i></div>
+      <div id="count">0/20</div>
+    </div>
+  </div>
+
+  <div id="planeWrap">
+    <div id="plane">
+      <svg viewBox="0 0 1000 300">
+        <!-- ปีกด้านหลัง -->
+        <path d="M520 150 L610 40 L660 40 L620 150Z" fill="#9fb0c6"/>
+        <!-- ลำตัว -->
+        <path d="M90 120 Q100 70 200 70 L840 70 Q960 72 990 150 Q960 228 840 230 L200 230 Q100 230 90 180Z" fill="#fbfcff" stroke="#c7d2e2" stroke-width="4"/>
+        <!-- แถบสี -->
+        <path d="M100 185 L860 185 Q930 188 975 172 L980 190 Q940 222 840 222 L200 222 Q120 222 100 200Z" fill="#0b1f3a"/>
+        <path d="M100 178 L870 178 Q935 180 978 164 L981 172 Q936 190 860 190 L100 190Z" fill="#f2c14e"/>
+        <!-- ห้องนักบิน -->
+        <path d="M900 105 Q945 110 965 132 L905 132Z" fill="#1d3a66"/>
+        <!-- หาง -->
+        <path d="M90 125 L20 0 L95 0 L210 72 L120 90Z" fill="#0b1f3a"/>
+        <path d="M60 40 L80 40 L70 22Z" fill="#f2c14e"/>
+        <circle cx="68" cy="45" r="16" fill="#f2c14e"/><text x="68" y="53" font-size="22" font-weight="800" text-anchor="middle" fill="#0b1f3a">C</text>
+        <!-- ปีกหน้า + เครื่องยนต์ -->
+        <path d="M470 175 L640 175 L560 300 L500 300Z" fill="#c7d2e2" stroke="#9fb0c6" stroke-width="3"/>
+        <rect x="560" y="205" width="110" height="46" rx="22" fill="#0b1f3a"/><rect x="560" y="214" width="20" height="28" rx="6" fill="#f2c14e"/>
+        <!-- ล้อ -->
+        <g fill="#222"><circle cx="300" cy="262" r="20"/><circle cx="860" cy="262" r="16"/><rect x="296" y="228" width="8" height="20"/><rect x="856" y="228" width="8" height="20"/></g>
+        <text x="420" y="64" font-size="26" font-weight="800" fill="#0b1f3a" letter-spacing="6">CAPTAIN AIRLINE</text>
+      </svg>
+      <div id="windows"></div>
+      <div id="extra"></div>
+    </div>
+  </div>
+
+  <div id="pass">
+    <div class="main">
+      <div class="hdr">BOARDING PASS · บัตรขึ้นเครื่อง</div>
+      <div class="av"></div>
+      <div class="who">
+        <div class="name"></div>
+        <div class="handle"></div>
+        <div class="route">✈ <b class="r-dest"></b> · <span class="r-flight"></span></div>
+        <div class="cls">ECONOMY</div>
+      </div>
+      <div id="stamp">BOARDED</div>
+    </div>
+    <div class="stub"><b>SEAT</b><span class="seat">12A</span><b style="margin-top:10px">GATE</b><span class="gate" style="font-size:40px">C1</span></div>
+  </div>
+
+  <div id="terminal">
+    <div id="gate">GATE C1</div>
+  </div>
+
+  <svg id="captain" viewBox="0 0 260 240">
+    <rect x="60" y="150" width="140" height="110" rx="40" fill="#0b1f3a"/>
+    <path d="M110 150 L130 200 L150 150Z" fill="#fff"/><path d="M124 160 L136 160 L132 205 L128 205Z" fill="#c0262d"/>
+    <rect x="62" y="176" width="34" height="8" fill="#f2c14e"/><rect x="164" y="176" width="34" height="8" fill="#f2c14e"/>
+    <circle cx="130" cy="105" r="52" fill="#f6c9a0"/>
+    <circle cx="112" cy="104" r="6" fill="#2b2b2b"/><circle cx="148" cy="104" r="6" fill="#2b2b2b"/>
+    <path d="M108 128 Q130 140 152 128 Q140 122 130 128 Q120 122 108 128Z" fill="#6b4a2b"/>
+    <path d="M116 140 Q130 150 144 140" stroke="#a04040" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <ellipse cx="130" cy="62" rx="66" ry="22" fill="#0b1f3a"/>
+    <path d="M78 66 Q130 20 182 66Z" fill="#13325c"/>
+    <rect x="70" y="66" width="120" height="12" rx="6" fill="#081528"/>
+    <circle cx="130" cy="52" r="10" fill="#f2c14e"/><path d="M104 52 Q116 46 122 52 M138 52 Q144 46 156 52" stroke="#f2c14e" stroke-width="5" fill="none"/>
+    <g id="capArm"><path d="M196 170 Q230 140 232 100" stroke="#0b1f3a" stroke-width="26" fill="none" stroke-linecap="round"/><circle cx="232" cy="94" r="16" fill="#f6c9a0"/></g>
+  </svg>
+  <div id="counter"><div class="t">CHECK-IN</div><div class="s">กัปตันรอต้อนรับอยู่ ✈</div></div>
+  <div id="desk-slot"></div>
+  <div id="queue"></div>
+  <div id="more"></div>
+
+  <div id="signs">
+    <div class="sign">💬 พิมพ์อะไรก็ได้<br>= ขึ้นเครื่อง<small id="kwHint">ชื่อและรูปคุณจะไปอยู่ที่หน้าต่างเครื่องบิน</small></div>
+    <div class="sign">🎁 ส่งของขวัญ<br>= FIRST CLASS 👑<small>ลัดคิวขึ้นก่อน + ที่นั่งทอง</small></div>
+  </div>
+
+  <div id="toasts"></div>
+  <div id="banner"><div class="big"></div><div class="sub"></div></div>
+  <div id="manifest"><h2></h2><p></p><div id="mgrid"></div></div>
+  <div id="conn"></div>
+</div>
+
+<div id="help">
+  <b>แผงควบคุม (กด H เพื่อซ่อน)</b>
+  <button data-a="pax">+ ผู้โดยสารจำลอง</button>
+  <button data-a="gift">+ ของขวัญจำลอง</button>
+  <button data-a="follow">+ ติดตามจำลอง</button>
+  <button data-a="fill">เติมคนให้เต็มลำ</button>
+  <button data-a="takeoff">ออกบินเดี๋ยวนี้ (T)</button>
+  <button data-a="demo">เปิด/ปิดบอทจำลอง (D)</button>
+  <button data-a="reset">เริ่มนับเที่ยวบินใหม่</button>
+</div>
+
+<script>
+// ================= ตั้งค่า (เปลี่ยนได้ทาง URL เช่น ?cap=30&kw=ขึ้น) =================
+const Q = new URLSearchParams(location.search);
+const CFG = {
+  cap: Math.max(1, Math.min(60, +Q.get('cap') || 20)),       // จำนวนที่นั่งต่อเที่ยว
+  kw: (Q.get('kw') || '').trim().toLowerCase(),               // คำที่ต้องพิมพ์ (ว่าง = พิมพ์อะไรก็ได้)
+  timer: +Q.get('timer') || 0,                                // วินาที: ออกบินเองถ้าไม่เต็ม (0 = รอจนเต็ม)
+  demo: Q.has('demo'),
+  transparent: Q.has('transparent'),
+};
+const DESTS = [
+  ['เชียงใหม่','CNX'],['ภูเก็ต','HKT'],['โตเกียว','NRT'],['กระบี่','KBV'],['โซล','ICN'],['สมุย','USM'],
+  ['ไทเป','TPE'],['สิงคโปร์','SIN'],['ดูไบ','DXB'],['ปารีส','CDG'],['ลอนดอน','LHR'],['นิวยอร์ก','JFK'],
+  ['ซิดนีย์','SYD'],['ฮอกไกโด','CTS'],['มัลดีฟส์','MLE'],['ดวงจันทร์ 🌙','MOON'],
+];
+const SKIES = ['sky-day','sky-dusk','sky-night','sky-dawn'];
+const COLORS = ['#e5484d','#f76b15','#e2a336','#30a46c','#12a594','#0090ff','#3e63dd','#8e4ec6','#d6409f'];
+
+// ================= ตัวช่วย =================
+const $ = s => document.querySelector(s);
+const stage = $('#stage');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function fit(){ const s = Math.min(innerWidth/1080, innerHeight/1920);
+  stage.style.transform = `translate(${(innerWidth-1080*s)/2}px,${(innerHeight-1920*s)/2}px) scale(${s})`; stage._s = s; }
+addEventListener('resize', fit); fit();
+if (CFG.transparent) document.body.classList.add('transparent');
+
+function face(u){ // รูปโปรไฟล์ หรือวงกลมตัวอักษรแรกถ้าไม่มีรูป
+  const ini = document.createElement('div');
+  ini.className = 'ini';
+  let h = 0; for (const c of u.id) h = (h*31 + c.charCodeAt(0)) >>> 0;
+  ini.style.background = COLORS[h % COLORS.length];
+  ini.textContent = ([...(u.name||'?').trim()][0] || '?').toUpperCase();
+  if (!u.avatar) return ini;
+  const img = new Image();
+  img.referrerPolicy = 'no-referrer';
+  img.src = u.avatar;
+  img.onerror = () => img.replaceWith(ini);
+  return img;
+}
+function posIn(el){ const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect(), s = stage._s;
+  return { x:(r.left-sr.left)/s, y:(r.top-sr.top)/s, w:r.width/s, h:r.height/s }; }
+
+// ================= สถานะเกม =================
+const saved = JSON.parse(localStorage.getItem('captainAir') || '{}');
+const G = {
+  flight: saved.day === new Date().toDateString() ? saved.flight || 0 : 0,
+  total:  saved.day === new Date().toDateString() ? saved.total  || 0 : 0,
+  state: 'boarding',          // boarding | departing
+  queue: [],                  // ผู้รอเช็คอิน
+  aboard: [],                 // ผู้โดยสารบนเครื่องเที่ยวนี้
+  busy: false,
+  timerStart: 0,
+};
+const save = () => localStorage.setItem('captainAir', JSON.stringify({ day:new Date().toDateString(), flight:G.flight, total:G.total }));
+const dest = () => DESTS[G.flight % DESTS.length];
+const flightCode = () => `CA ${101 + G.flight}`;
+const gateCode = () => `C${(G.flight % 9) + 1}`;
+const known = id => G.aboard.find(p => p.id === id) || G.queue.find(p => p.id === id);
+
+// ================= ป้าย / หน้าต่าง =================
+function renderBoard(){
+  const [d, code] = dest();
+  $('#dest').textContent = d; $('#dest-code').textContent = code;
+  $('#flightNo').textContent = flightCode(); $('#gateNo').textContent = gateCode();
+  $('#gate').textContent = 'GATE ' + gateCode();
+  $('#count').textContent = `${G.aboard.length}/${CFG.cap}`;
+  $('#bar i').style.width = (G.aboard.length / CFG.cap * 100) + '%';
+  $('#todayStat').textContent = `เที่ยวบินที่ ${G.flight + 1} · ผู้โดยสารวันนี้ ${G.total}`;
+  $('#sky').className = SKIES[G.flight % SKIES.length];
+}
+function setStatus(txt, cls=''){ const s = $('#status'); s.textContent = txt; s.className = cls; }
+
+const MAXWIN = 32;
+function buildWindows(){
+  const n = Math.min(CFG.cap, MAXWIN), rows = n > 12 ? 2 : 1, per = Math.ceil(n / rows);
+  const w = $('#windows');
+  const size = Math.min(52, Math.floor(560 / per) - 6);
+  w.style.gridTemplateColumns = `repeat(${per}, ${size}px)`;
+  w.innerHTML = '';
+  for (let i = 0; i < n; i++){ const d = document.createElement('div'); d.className = 'win'; d.style.width = d.style.height = size + 'px'; w.appendChild(d); }
+  $('#extra').style.display = 'none';
+}
+function seatWindow(idx){ return $('#windows').children[idx] || null; }
+function fillWindow(p, idx){
+  const win = seatWindow(idx);
+  if (!win){ const ex = $('#extra'); ex.style.display = 'block'; ex.textContent = `+${G.aboard.length - MAXWIN}`; return; }
+  win.innerHTML = ''; win.appendChild(face(p)); win.classList.add('filled'); if (p.vip) win.classList.add('vip');
+}
+
+// ================= แถวคิว =================
+const SLOTS = []; // ตำแหน่งยืนในแถว (งูเลื้อย 2 แถว)
+for (let i = 0; i < 5; i++) SLOTS.push({ x: 360 - i*85, y: 1250 });
+for (let i = 0; i < 5; i++) SLOTS.push({ x: 20 + i*85, y: 1370 });
+function makeToken(p){
+  const t = document.createElement('div'); t.className = 'tok' + (p.vip ? ' vip' : '');
+  const f = document.createElement('div'); f.className = 'face'; f.appendChild(face(p));
+  const n = document.createElement('div'); n.className = 'nm'; n.textContent = p.name;
+  t.append(f, n); t.style.left = '-120px'; t.style.top = '1250px';
+  $('#queue').appendChild(t); return t;
+}
+function layoutQueue(){
+  G.queue.forEach((p, i) => {
+    if (i < SLOTS.length){
+      if (!p.el) p.el = makeToken(p);
+      p.el.style.display = '';
+      p.el.classList.toggle('vip', !!p.vip);
+      p.el.classList.add('walk'); clearTimeout(p.el._w); p.el._w = setTimeout(() => p.el && p.el.classList.remove('walk'), 550);
+      requestAnimationFrame(() => { p.el.style.left = SLOTS[i].x + 'px'; p.el.style.top = SLOTS[i].y + 'px'; });
+    } else if (p.el){ p.el.style.display = 'none'; }
+  });
+  const extra = G.queue.length - SLOTS.length;
+  const m = $('#more'); m.style.display = extra > 0 ? 'block' : 'none'; m.textContent = `+${extra} คนกำลังเดินมา…`;
+}
+
+// ================= เหตุการณ์จากไลฟ์ =================
+function onChat(u, text){
+  if (CFG.kw && !String(text).toLowerCase().includes(CFG.kw)) return;
+  if (known(u.id)) return;                      // หนึ่งคนต่อหนึ่งที่นั่งต่อเที่ยว
+  G.queue.push({ ...u, vip:false });
+  layoutQueue(); pump();
+}
+function onGift(u, gift, count){
+  const inQ = G.queue.find(p => p.id === u.id);
+  const onBoard = G.aboard.find(p => p.id === u.id);
+  if (onBoard){
+    if (!onBoard.vip){ onBoard.vip = true; const w = seatWindow(G.aboard.indexOf(onBoard)); if (w) w.classList.add('vip'); }
+  } else if (inQ){
+    inQ.vip = true; G.queue.splice(G.queue.indexOf(inQ), 1); G.queue.unshift(inQ);
+  } else {
+    G.queue.unshift({ ...u, vip:true });
+  }
+  toast(u, `👑 ${u.name} อัปเกรด FIRST CLASS! (${gift}${count > 1 ? ' x' + count : ''})`);
+  layoutQueue(); pump();
+}
+function onFollow(u){ toast(u, `✨ ขอบคุณที่ติดตาม ${u.name}`); }
+let lastHeart = 0;
+function onLike(){ const now = Date.now(); if (now - lastHeart < 250) return; lastHeart = now;
+  const h = document.createElement('div'); h.className = 'heart'; h.textContent = ['❤️','💛','💙','✈️'][Math.random()*4|0];
+  h.style.left = (900 + Math.random()*120) + 'px'; h.style.top = '1400px'; stage.appendChild(h); setTimeout(() => h.remove(), 2300); }
+
+function toast(u, msg){
+  const t = document.createElement('div'); t.className = 'toast';
+  const f = document.createElement('div'); f.className = 'face'; f.appendChild(face(u));
+  const s = document.createElement('span'); s.textContent = msg;
+  t.append(f, s); const box = $('#toasts'); box.appendChild(t);
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => t.remove(), 3400);
+}
+
+// ================= ขั้นตอนเช็คอิน → ขึ้นเครื่อง =================
+async function pump(){
+  if (G.busy || G.state !== 'boarding' || !G.queue.length) return;
+  G.busy = true;
+  try {
+    while (G.state === 'boarding' && G.queue.length && G.aboard.length < CFG.cap){
+      await boardOne(G.queue.shift());
+      if (G.aboard.length >= CFG.cap || G.forceDepart){ await depart(); break; }
+    }
+  } finally { G.busy = false; }
+  if (G.queue.length && G.state === 'boarding') pump();
+}
+
+async function boardOne(p){
+  const fast = G.queue.length > 6 ? 0.45 : G.queue.length > 2 ? 0.7 : 1; // คิวยาว = เร่งความเร็ว
+  layoutQueue();
+  if (!p.el) p.el = makeToken(p);
+  p.el.style.display = ''; p.el.classList.add('walk');
+  const slot = posIn($('#desk-slot'));
+  p.el.style.left = slot.x + 'px'; p.el.style.top = (slot.y - 10) + 'px';
+  await sleep(500 * fast + 100);
+  p.el.classList.remove('walk');
+
+  // ที่นั่ง
+  const idx = G.aboard.length;
+  p.seat = `${Math.floor(idx / 2) + 1}${'AF'[idx % 2]}`;
+  G.aboard.push(p); G.total++; save();
+
+  // บัตรขึ้นเครื่อง
+  const pass = $('#pass');
+  pass.classList.toggle('vip', !!p.vip);
+  const av = pass.querySelector('.av'); av.innerHTML = ''; av.appendChild(face(p));
+  pass.querySelector('.name').textContent = p.name;
+  pass.querySelector('.handle').textContent = p.handle ? '@' + p.handle : '';
+  pass.querySelector('.r-dest').textContent = dest()[0];
+  pass.querySelector('.r-flight').textContent = flightCode();
+  pass.querySelector('.cls').textContent = p.vip ? '👑 FIRST CLASS' : 'ECONOMY';
+  pass.querySelector('.seat').textContent = p.seat;
+  pass.querySelector('.gate').textContent = gateCode();
+  const stamp = $('#stamp'); stamp.classList.remove('on');
+  pass.classList.add('show');
+  wave();
+  await sleep(900 * fast);
+  stamp.classList.add('on');
+  await sleep(900 * fast);
+  pass.classList.remove('show');
+
+  // บินจากเคาน์เตอร์ไปที่หน้าต่าง
+  const from = posIn(p.el.querySelector('.face'));
+  p.el.remove(); p.el = null;
+  const win = seatWindow(idx) || $('#extra');
+  const to = posIn(win.offsetParent ? win : $('#windows'));
+  const fl = document.createElement('div'); fl.className = 'flyer'; fl.appendChild(face(p));
+  fl.style.left = from.x + 'px'; fl.style.top = from.y + 'px'; stage.appendChild(fl);
+  const sc = (to.w || 46) / 86;
+  await fl.animate([
+    { transform:'translate(0,0) scale(1)' },
+    { transform:`translate(${(to.x - from.x)/2}px,${(to.y - from.y)/2 - 160}px) scale(1.1)`, offset:.5 },
+    { transform:`translate(${to.x - from.x + (to.w - 86)/2}px,${to.y - from.y + (to.h - 86)/2}px) scale(${sc})` },
+  ], { duration: 700 * fast + 200, easing:'ease-in-out' }).finished;
+  fl.remove();
+  fillWindow(p, idx);
+  renderBoard();
+  if (CFG.timer && G.aboard.length === 1) G.timerStart = Date.now();
+}
+
+function wave(){ $('#capArm').animate([{ transform:'rotate(0)' },{ transform:'rotate(-14deg)' },{ transform:'rotate(6deg)' },{ transform:'rotate(0)' }],
+  { duration:700, transformOrigin:'196px 170px' }); }
+
+function banner(big, sub, ms){ const b = $('#banner'); b.querySelector('.big').textContent = big; b.querySelector('.sub').textContent = sub;
+  b.classList.add('show'); return sleep(ms).then(() => b.classList.remove('show')); }
+
+// ================= ออกบิน → เที่ยวต่อไป =================
+async function depart(){
+  G.forceDepart = false;
+  if (G.state !== 'boarding' || !G.aboard.length) return;
+  G.state = 'departing';
+  const [d] = dest();
+  setStatus('● ปิดประตู', 'closed');
+  await banner('ปิดประตูแล้ว!', `${flightCode()} พร้อมบินไป ${d}`, 1800);
+
+  // วิ่งขึ้น
+  setStatus('✈ TAKE OFF', 'departed');
+  const wrap = $('#planeWrap');
+  const puffs = setInterval(() => {
+    const r = posIn(wrap), p = document.createElement('div'); p.className = 'puff';
+    const m = new DOMMatrix(getComputedStyle(wrap).transform);
+    p.style.left = (40 + m.e + 40) + 'px'; p.style.top = (640 + m.f + 160) + 'px';
+    stage.appendChild(p); setTimeout(() => p.remove(), 1700);
+  }, 90);
+  const anim = wrap.animate([
+    { transform:'translate(0,0) rotate(0) scale(1)' },
+    { transform:'translate(-60px,0) rotate(0) scale(1)', offset:.12 },
+    { transform:'translate(260px,0) rotate(0) scale(1)', offset:.45 },
+    { transform:'translate(620px,-110px) rotate(-11deg) scale(.9)', offset:.68 },
+    { transform:'translate(1350px,-560px) rotate(-16deg) scale(.45)' },
+  ], { duration:5200, easing:'cubic-bezier(.55,0,.75,.6)', fill:'forwards' });
+  setTimeout(() => banner('บินแล้ว! ✈', `ปลายทาง ${d} · ผู้โดยสาร ${G.aboard.length} คน`, 2600), 2600);
+  await anim.finished; clearInterval(puffs);
+
+  // รายชื่อผู้โดยสาร
+  const man = $('#manifest');
+  man.querySelector('h2').textContent = `ขอบคุณผู้โดยสาร ${flightCode()}`;
+  man.querySelector('p').textContent = `ถึง ${d} โดยสวัสดิภาพ ✨ เที่ยวต่อไปเปิดเช็คอินแล้ว พิมพ์เลย!`;
+  const g = $('#mgrid'); g.innerHTML = '';
+  [...G.aboard].sort((a,b) => (b.vip?1:0) - (a.vip?1:0)).slice(0, 24).forEach(p => {
+    const m = document.createElement('div'); m.className = 'm' + (p.vip ? ' vip' : '');
+    const f = document.createElement('div'); f.className = 'face'; f.appendChild(face(p));
+    const n = document.createElement('div'); n.textContent = (p.vip ? '👑 ' : '') + p.name;
+    m.append(f, n); g.appendChild(m);
+  });
+  man.classList.add('show');
+
+  // เตรียมเที่ยวต่อไป
+  G.flight++; G.aboard = []; save();
+  buildWindows(); renderBoard();
+  anim.cancel();
+  wrap.style.transform = 'translate(-1200px,0)';
+  await sleep(3800);
+  man.classList.remove('show');
+  setStatus('● TAXIING', 'departed');
+  await wrap.animate([{ transform:'translate(-1200px,0)' },{ transform:'translate(0,0)' }], { duration:2600, easing:'cubic-bezier(.2,.8,.3,1)' }).finished;
+  wrap.style.transform = '';
+  setStatus('● BOARDING');
+  G.state = 'boarding'; G.timerStart = 0;
+  banner(`${flightCode()} → ${dest()[0]}`, 'เปิดเช็คอินแล้ว! พิมพ์อะไรก็ได้เพื่อขึ้นเครื่อง', 2200);
+  pump();
+}
+
+// ออกบินอัตโนมัติตามเวลา (ถ้าตั้ง ?timer=)
+setInterval(() => {
+  if (CFG.timer && G.state === 'boarding' && G.timerStart && !G.busy && Date.now() - G.timerStart > CFG.timer * 1000) depart();
+}, 1000);
+
+// ================= เชื่อมต่อเซิร์ฟเวอร์ไลฟ์ =================
+const conn = $('#conn');
+function showConn(txt, ok){ conn.textContent = txt; conn.style.display = ok ? 'none' : 'block'; }
+function connectWS(){
+  if (location.protocol === 'file:'){ showConn('เปิดผ่านไฟล์ — ใช้ได้เฉพาะโหมดทดลอง (?demo)', false); return; }
+  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.type === 'chat') onChat(m.user, m.text);
+    else if (m.type === 'gift') onGift(m.user, m.gift, m.count);
+    else if (m.type === 'follow') onFollow(m.user);
+    else if (m.type === 'like') onLike();
+    else if (m.type === 'status'){
+      const map = { connected:'', connecting:'⏳ กำลังเชื่อมไลฟ์…', 'no-username':'ยังไม่ได้ใส่ชื่อ TikTok ใน server', error:'⚠ ' + (m.message||''), ended:'ไลฟ์จบแล้ว', disconnected:'⚠ หลุดการเชื่อมต่อ กำลังต่อใหม่…' };
+      showConn(map[m.state] ?? m.state, m.state === 'connected' || (CFG.demo && m.state === 'no-username'));
+    }
+  };
+  ws.onclose = () => { showConn('⚠ ต่อเซิร์ฟเวอร์ไม่ได้ กำลังลองใหม่…', CFG.demo); setTimeout(connectWS, 3000); };
+}
+connectWS();
+
+// ================= โหมดทดลอง / แผงควบคุม =================
+const FIRST = ['ต้น','มายด์','บอส','ฝน','แพรว','กัปตันเจ','Nina','Jay','ปลา','ออม','Ken','มุก','บีม','Lisa','ป๊อป','น้ำหวาน','Tony','เฟิร์น','อาร์ม','จูน','Max','ใบเตย','Pim','โอ๊ต'];
+let bot = 0;
+function fakeUser(){ bot++; const n = FIRST[Math.random()*FIRST.length|0] + (Math.random() < .5 ? '' : ' ' + (bot % 100));
+  const c = COLORS[bot % COLORS.length];
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='${c}'/><circle cx='50' cy='40' r='20' fill='#ffe0bd'/><rect x='22' y='64' width='56' height='40' rx='20' fill='#fff' opacity='.85'/><circle cx='43' cy='38' r='3'/><circle cx='57' cy='38' r='3'/><path d='M42 48 Q50 54 58 48' stroke='#333' stroke-width='3' fill='none'/></svg>`;
+  return { id:'bot' + bot, name:n, handle:'demo_' + bot, avatar: Math.random() < .85 ? 'data:image/svg+xml,' + encodeURIComponent(svg) : '' }; }
+let demoTimer = null;
+function toggleDemo(on = !demoTimer){
+  clearTimeout(demoTimer); demoTimer = null;
+  if (!on) return;
+  const tick = () => {
+    const r = Math.random();
+    if (r < .07) onGift(fakeUser(), 'Rose', 1);
+    else if (r < .12) onFollow(fakeUser());
+    else onChat(fakeUser(), 'ขึ้น');
+    for (let i = 0; i < 3; i++) setTimeout(onLike, i * 300);
+    demoTimer = setTimeout(tick, 700 + Math.random() * 1600);
+  };
+  tick();
+}
+if (CFG.demo) toggleDemo(true);
+
+const ACT = {
+  pax: () => onChat(fakeUser(), 'ขึ้น'), gift: () => onGift(fakeUser(), 'Rose', 1), follow: () => onFollow(fakeUser()),
+  fill: () => { for (let i = G.aboard.length + G.queue.length; i < CFG.cap; i++) onChat(fakeUser(), 'ขึ้น'); },
+  takeoff: () => { if (G.busy) G.forceDepart = true; else depart(); },
+  demo: () => toggleDemo(), reset: () => { localStorage.removeItem('captainAir'); location.reload(); },
+};
+$('#help').addEventListener('click', e => { const a = e.target.dataset.a; if (a) ACT[a](); });
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'h') $('#help').classList.toggle('show');
+  if (k === 't') ACT.takeoff();
+  if (k === 'd') ACT.demo();
+});
+
+if (CFG.kw){
+  $('#kwHint').textContent = 'ชื่อและรูปคุณจะไปอยู่ที่หน้าต่างเครื่องบิน';
+  document.querySelector('.sign').firstChild.textContent = `💬 พิมพ์ “${CFG.kw}”`;
+}
+buildWindows(); renderBoard();
+</script>
+</body>
+</html>

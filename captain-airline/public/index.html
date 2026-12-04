@@ -288,7 +288,7 @@ const CFG = {
   cap: Math.max(1, Math.min(60, +Q.get('cap') || 20)),       // จำนวนที่นั่งต่อเที่ยว
   kw: (Q.get('kw') || '').trim().toLowerCase(),               // คำที่ต้องพิมพ์ (ว่าง = พิมพ์อะไรก็ได้)
   timer: +Q.get('timer') || 0,                                // วินาที: ออกบินเองถ้าไม่เต็ม (0 = รอจนเต็ม)
-  demo: Q.has('demo'),
+  demo: Q.has('demo') || location.protocol === 'file:', // เปิดไฟล์ตรง ๆ = โหมดทดลองอัตโนมัติ
   transparent: Q.has('transparent'),
 };
 const DESTS = [
@@ -569,7 +569,7 @@ setInterval(() => {
 const conn = $('#conn');
 function showConn(txt, ok){ conn.textContent = txt; conn.style.display = ok ? 'none' : 'block'; }
 function connectWS(){
-  if (location.protocol === 'file:'){ showConn('เปิดผ่านไฟล์ — ใช้ได้เฉพาะโหมดทดลอง (?demo)', false); return; }
+  if (location.protocol === 'file:'){ showConn('โหมดทดลอง (เปิดจากไฟล์) — ไลฟ์จริงต้องรัน server.mjs', false); return; }
   const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
   ws.onmessage = e => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
